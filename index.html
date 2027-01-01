@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XSOIL WORLD</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0b0c0e;--panel:#171719;--gold:#d7b45e;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f1e7;font:15px system-ui,Arial}
+header{padding:20px 5vw;border-bottom:1px solid #4a3a1e;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:var(--gold)}.tag{color:#a88c4e;font-size:11px;letter-spacing:2px}
+main{max-width:1150px;margin:auto;padding:22px 16px}.hero{background:linear-gradient(120deg,#211b10,#111);border:1px solid #554321;border-radius:18px;padding:22px;margin-bottom:16px}
+h1{margin:0 0 8px;color:var(--gold);font-size:clamp(24px,4vw,38px)}p{color:#bbb;line-height:1.5}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.card{background:var(--panel);border:1px solid #383027;border-radius:16px;padding:16px;margin-bottom:16px}
+#map{height:430px;border-radius:12px;z-index:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#211d17;padding:13px;border-radius:10px}.stat small{display:block;color:#ad9868}.stat strong{display:block;color:var(--gold);font-size:22px;margin-top:5px}
+button,input{font:inherit;border-radius:9px;padding:11px 13px}button{background:var(--gold);color:#17130a;border:0;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;background:#0f1012;color:white;border:1px solid #554321;margin:6px 0 10px}
+.secondary{background:#2a261e;color:#e4c778;border:1px solid #6c5730}.muted{font-size:12px;color:#888}.notice{color:var(--gold);min-height:22px}.parcel{border:1px solid #57472a;padding:12px;border-radius:10px;margin-top:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}#map{height:350px}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div><div class="logo">XSOIL WORLD</div><div class="tag">THE REAL WORLD. YOUR DIGITAL EMPIRE.</div></div><div class="tag">EARTH EDITION · PROTOTYPE 0.3</div></header>
+<main>
+<section class="hero"><h1>Dijital dünyanı gerçek haritada kur.</h1><p>Şehir seç, ücretsiz başlangıç parselini sahiplen ve kendi dijital imparatorluğunu geliştir.</p></section>
+<div class="grid">
+<section class="card"><h2>🌍 Gerçek dünya haritası</h2><p>Haritada bir başlangıç şehri seç. Bu demodaki parseller oyun içi temsili alanlardır; gerçek tapu veya mülkiyet hakkı vermez.</p><div id="map"></div><p class="muted">Harita © OpenStreetMap katkıcıları · Harita döşemeleri internet bağlantısı gerektirir.</p></section>
+<aside>
+<section class="card"><h2>Oyuncu profili</h2><label for="player">Oyuncu adı</label><input id="player" maxlength="24" placeholder="Oyuncu adını yaz"><button id="savePlayer" class="secondary">Profili kaydet</button>
+<div class="stats" style="margin-top:14px"><div class="stat"><small>Oyun puanı</small><strong id="points">100</strong></div><div class="stat"><small>Arazilerim</small><strong id="lands">0</strong></div><div class="stat"><small>Seviye</small><strong id="level">1</strong></div></div>
+<div class="parcel"><b id="selectedCity">Çanakkale</b><p id="parcelInfo">Ücretsiz başlangıç parseli hazır.</p><button id="claim">Ücretsiz arazimi sahiplen</button></div>
+<p class="notice" id="notice">Şehrini haritadan seç veya başlangıç şehrini kullan.</p></section>
+<section class="card"><h2>Geliştirme</h2><p>Her geliştirme 50 oyun puanı gerektirir.</p><button id="upgrade" class="secondary" disabled>Arazimi geliştir · 50 puan</button><p class="muted">Bu sürümde veriler yalnızca bu tarayıcıda saklanır. Henüz çevrimiçi hesap veya çok oyunculu sunucu bağlantısı yoktur.</p></section>
+</aside>
+</div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const cities=[
+{name:"Çanakkale",lat:40.1467,lng:26.4086},{name:"İstanbul",lat:41.0082,lng:28.9784},
+{name:"Ankara",lat:39.9334,lng:32.8597},{name:"İzmir",lat:38.4237,lng:27.1428},
+{name:"Antalya",lat:36.8969,lng:30.7133}
+];
+const key="xsoil-world-prototype-v03";
+let state=JSON.parse(localStorage.getItem(key)||'{"player":"","city":"Çanakkale","claimed":false,"points":100,"level":1}');
+let selected=state.city;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(key,JSON.stringify(state));render()}
+function render(){
+$("player").value=state.player;$("points").textContent=state.points;$("lands").textContent=state.claimed?1:0;$("level").textContent=state.level;
+$("selectedCity").textContent=selected;$("parcelInfo").textContent=state.claimed&&state.city===selected?"Bu parsel senin demo arazin. Seviye "+state.level:"Bu şehirde ücretsiz başlangıç parseli alabilirsin.";
+$("claim").disabled=state.claimed;$("claim").textContent=state.claimed?"Başlangıç arazisi alındı":"Ücretsiz arazimi sahiplen";
+$("upgrade").disabled=!state.claimed||state.points<50||state.city!==selected;
+}
+const map=L.map("map").setView([39.1,32.8],5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);
+cities.forEach(c=>{const marker=L.marker([c.lat,c.lng]).addTo(map).bindPopup("<b>"+c.name+"</b><br>Başlangıç şehri");marker.on("click",()=>{selected=c.name;render();$("notice").textContent=c.name+" seçildi.";});});
+$("savePlayer").onclick=()=>{state.player=$("player").value.trim()||"Yeni Oyuncu";save();$("notice").textContent="Profil bu cihazda kaydedildi."};
+$("claim").onclick=()=>{if(state.claimed){return}state.city=selected;state.claimed=true;save();$("notice").textContent=selected+" başlangıç parseli sahiplenildi (demo).";};
+$("upgrade").onclick=()=>{if(!state.claimed||state.city!==selected||state.points<50)return;state.points-=50;state.level++;save();$("notice").textContent="Arazi seviyesi "+state.level+" oldu."};
+render();
+</script>
+</body></html>
